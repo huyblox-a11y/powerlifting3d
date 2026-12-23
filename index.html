@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Powerlifting Simulator 3D — Squat</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="scene-container"></div>
+
+  <!-- Top Bar -->
+  <header class="hud-top">
+    <div class="brand-group">
+      <div class="event-badge">CHẶNG 1 • SQUAT</div>
+      <h1 class="game-title">POWERLIFTING <span>3D</span></h1>
+    </div>
+
+    <div class="stats-group">
+      <div class="stat-pill">
+        <span class="stat-label">MỨC TẠ</span>
+        <strong id="hud-weight" class="stat-value">140 kg</strong>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">KỶ LỤC (PB)</span>
+        <strong id="hud-pb" class="stat-value accent">—</strong>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">LẦN ĐẠT</span>
+        <strong id="hud-good-count" class="stat-value">0 / 0</strong>
+      </div>
+    </div>
+
+    <div class="icon-actions">
+      <button id="btn-camera" class="icon-btn" title="Đổi góc camera (Phím C)">
+        <span class="btn-tag">C</span>
+        <span id="camera-label">3/4</span>
+      </button>
+      <button id="btn-mute" class="icon-btn" title="Bật/tắt âm thanh (Phím M)">
+        <span class="btn-tag">M</span>
+        <span id="mute-label">SFX</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Referee Command Banner -->
+  <div id="command-banner" class="command-banner hidden" aria-live="polite">
+    <span id="command-text">SQUAT!</span>
+  </div>
+
+  <!-- Referee Lights (HUD Mirror) -->
+  <div id="referee-panel" class="referee-panel hidden">
+    <div class="ref-light-wrap">
+      <div id="ref-light-0" class="ref-light"></div>
+      <span class="ref-label">ĐỘ SÂU</span>
+    </div>
+    <div class="ref-light-wrap">
+      <div id="ref-light-1" class="ref-light"></div>
+      <span class="ref-label">KHÓA KHỚP</span>
+    </div>
+    <div class="ref-light-wrap">
+      <div id="ref-light-2" class="ref-light"></div>
+      <span class="ref-label">KIỂM SOÁT</span>
+    </div>
+  </div>
+
+  <!-- Setup Panel (Right Side) -->
+  <aside id="setup-panel" class="setup-panel">
+    <div class="panel-header">
+      <h2>CHỌN MỨC TẠ</h2>
+      <span class="bar-note">Thanh đòn: 20 kg</span>
+    </div>
+
+    <div class="weight-display">
+      <span id="setup-weight-value">140</span>
+      <small>kg</small>
+    </div>
+
+    <input
+      id="weight-slider"
+      type="range"
+      min="60"
+      max="300"
+      step="5"
+      value="140"
+      aria-label="Chọn mức tạ"
+    />
+
+    <div class="weight-step-buttons">
+      <button type="button" data-delta="-10">-10</button>
+      <button type="button" data-delta="-5">-5</button>
+      <button type="button" data-delta="5">+5</button>
+      <button type="button" data-delta="10">+10</button>
+    </div>
+
+    <div class="plates-section">
+      <div class="plates-title">BÁNH TẠ MỖI BÊN</div>
+      <div id="plates-list" class="plates-list"></div>
+    </div>
+
+    <button id="btn-start" type="button" class="primary-btn">
+      BẮT ĐẦU SQUAT
+      <span class="key-hint">SPACE</span>
+    </button>
+
+    <div class="controls-mini">
+      <div><strong>Space</strong>: Canh nhịp / Nhấp hoặc giữ vượt điểm chết</div>
+      <div><strong>C</strong>: Đổi góc camera • <strong>M</strong>: Tắt/bật âm thanh</div>
+    </div>
+  </aside>
+
+  <!-- Active Lift HUD -->
+  <section id="lift-hud" class="lift-hud hidden">
+    <!-- Timing Bar -->
+    <div id="timing-widget" class="gauge-card hidden">
+      <div class="gauge-header">
+        <span>CANH NHỊP HẠ TẠ</span>
+        <span class="badge-key">BẤM SPACE</span>
+      </div>
+      <div class="timing-track">
+        <div id="timing-good-zone" class="timing-zone-good"></div>
+        <div id="timing-perfect-zone" class="timing-zone-perfect"></div>
+        <div id="timing-cursor" class="timing-cursor"></div>
+      </div>
+      <div class="gauge-sub">Bấm khi con trỏ nằm trong vùng <strong>XANH</strong></div>
+    </div>
+
+    <!-- Sticking Point & Stamina -->
+    <div id="sticking-widget" class="gauge-card hidden">
+      <div class="gauge-header">
+        <span>VƯỢT ĐIỂM CHẾT</span>
+        <span class="badge-key">NHẤP / GIỮ SPACE</span>
+      </div>
+      <div class="progress-track">
+        <div id="sticking-fill" class="progress-fill sticking"></div>
+        <span id="sticking-pct" class="progress-text">0%</span>
+      </div>
+      <div class="gauge-header stamina-head">
+        <span>THỂ LỰC (STAMINA)</span>
+        <span id="stamina-value" class="stamina-num">100%</span>
+      </div>
+      <div class="progress-track thin">
+        <div id="stamina-fill" class="progress-fill stamina"></div>
+      </div>
+      <button id="btn-action" type="button" class="touch-action-btn">
+        NHẤP / GIỮ ĐỂ ĐẨY
+      </button>
+    </div>
+
+    <!-- Timing feedback toast -->
+    <div id="feedback-badge" class="feedback-badge hidden"></div>
+  </section>
+
+  <!-- Result Overlay -->
+  <section id="result-overlay" class="result-overlay hidden">
+    <div class="result-card">
+      <div id="result-verdict" class="result-verdict good">GOOD LIFT</div>
+      <div id="result-sub" class="result-sub">140 kg • Squat hoàn thành</div>
+
+      <div class="criteria-grid">
+        <div class="criteria-item">
+          <span class="criteria-name">Độ sâu</span>
+          <strong id="crit-depth" class="criteria-val">—</strong>
+        </div>
+        <div class="criteria-item">
+          <span class="criteria-name">Khóa khớp</span>
+          <strong id="crit-lockout" class="criteria-val">—</strong>
+        </div>
+        <div class="criteria-item">
+          <span class="criteria-name">Kiểm soát</span>
+          <strong id="crit-control" class="criteria-val">—</strong>
+        </div>
+      </div>
+
+      <div class="result-actions">
+        <button id="btn-retry" type="button" class="primary-btn">THỬ LẠI</button>
+        <button id="btn-change-weight" type="button" class="secondary-btn">ĐỔI MỨC TẠ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bottom hint when active -->
+  <footer id="bottom-tip" class="bottom-tip hidden">
+    <span id="bottom-tip-text">Bấm <strong>Space</strong> để bắt đầu</span>
+  </footer>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
