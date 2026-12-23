@@ -233,7 +233,7 @@ export function createLifter(scene) {
    * Keeps hands accurately locked onto the barbell in Squat, Bench Press, and Deadlift.
    */
   function solveArmIK(arm, targetWorld, poleDirWorld) {
-    upperBack.updateMatrixWorld(true);
+    root.updateMatrixWorld(true);
     ikTargetLocal.copy(targetWorld);
     upperBack.worldToLocal(ikTargetLocal);
 
@@ -391,15 +391,16 @@ export function createLifter(scene) {
     torso.rotation.set(-arch, 0, 0);
     head.rotation.set(0.08, 0, 0);
 
-    // Legs bent off the end of the bench with feet planted on the platform (y = 0)
+    // Legs bent off the end of the bench with feet planted flat on the platform (y = 0)
+    // root.rotation.x = -PI/2, so +PI/2 cancels root pitch so shoe soles sit flat on floor
     const hipFlex = 0.26;
     const kneeFlex = 1.0;
     leftLeg.hipJoint.rotation.set(hipFlex, 0, -0.22);
     rightLeg.hipJoint.rotation.set(hipFlex, 0, 0.22);
     leftLeg.kneeJoint.rotation.set(kneeFlex, 0, 0.22);
     rightLeg.kneeJoint.rotation.set(kneeFlex, 0, -0.22);
-    leftLeg.footJoint.rotation.set(-(hipFlex + kneeFlex), 0, 0);
-    rightLeg.footJoint.rotation.set(-(hipFlex + kneeFlex), 0, 0);
+    leftLeg.footJoint.rotation.set(Math.PI / 2 - (hipFlex + kneeFlex), 0, 0);
+    rightLeg.footJoint.rotation.set(Math.PI / 2 - (hipFlex + kneeFlex), 0, 0);
 
     // Barbell trajectory: J-hooks -> Lockout over shoulders -> Chest touch -> Lockout
     if (pose.barDropped) {

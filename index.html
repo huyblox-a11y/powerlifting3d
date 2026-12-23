@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Powerlifting Simulator 3D — Squat</title>
+  <title>Powerlifting Simulator 3D — Squat / Bench / Deadlift</title>
   <link rel="stylesheet" href="style.css" />
   <script type="importmap">
     {
@@ -20,9 +20,15 @@
   <!-- Top Bar -->
   <header class="hud-top">
     <div class="brand-group">
-      <div class="event-badge">CHẶNG 1 • SQUAT</div>
+      <div id="event-badge" class="event-badge">CHẶNG 2 • SQUAT</div>
       <h1 class="game-title">POWERLIFTING <span>3D</span></h1>
     </div>
+
+    <nav class="lift-switcher" aria-label="Chọn bài tập">
+      <button type="button" class="lift-tab active" data-lift="SQUAT">SQUAT</button>
+      <button type="button" class="lift-tab" data-lift="BENCH">BENCH</button>
+      <button type="button" class="lift-tab" data-lift="DEADLIFT">DEADLIFT</button>
+    </nav>
 
     <div class="stats-group">
       <div class="stat-pill">
@@ -60,15 +66,15 @@
   <div id="referee-panel" class="referee-panel hidden">
     <div class="ref-light-wrap">
       <div id="ref-light-0" class="ref-light"></div>
-      <span class="ref-label">ĐỘ SÂU</span>
+      <span id="ref-label-0" class="ref-label">ĐỘ SÂU</span>
     </div>
     <div class="ref-light-wrap">
       <div id="ref-light-1" class="ref-light"></div>
-      <span class="ref-label">KHÓA KHỚP</span>
+      <span id="ref-label-1" class="ref-label">KHÓA KHỚP</span>
     </div>
     <div class="ref-light-wrap">
       <div id="ref-light-2" class="ref-light"></div>
-      <span class="ref-label">KIỂM SOÁT</span>
+      <span id="ref-label-2" class="ref-label">KIỂM SOÁT</span>
     </div>
   </div>
 
@@ -107,13 +113,13 @@
     </div>
 
     <button id="btn-start" type="button" class="primary-btn">
-      BẮT ĐẦU SQUAT
+      <span id="btn-start-label">BẮT ĐẦU SQUAT</span>
       <span class="key-hint">SPACE</span>
     </button>
 
     <div class="controls-mini">
       <div><strong>Space</strong>: Canh nhịp / Nhấp hoặc giữ vượt điểm chết</div>
-      <div><strong>C</strong>: Đổi góc camera • <strong>M</strong>: Tắt/bật âm thanh</div>
+      <div><strong>1/2/3</strong>: Đổi bài • <strong>C</strong>: Camera • <strong>M</strong>: SFX</div>
     </div>
   </aside>
 
@@ -122,7 +128,7 @@
     <!-- Timing Bar -->
     <div id="timing-widget" class="gauge-card hidden">
       <div class="gauge-header">
-        <span>CANH NHỊP HẠ TẠ</span>
+        <span id="timing-title">CANH NHỊP HẠ TẠ</span>
         <span class="badge-key">BẤM SPACE</span>
       </div>
       <div class="timing-track">
@@ -167,15 +173,15 @@
 
       <div class="criteria-grid">
         <div class="criteria-item">
-          <span class="criteria-name">Độ sâu</span>
+          <span id="crit-name-0" class="criteria-name">Độ sâu</span>
           <strong id="crit-depth" class="criteria-val">—</strong>
         </div>
         <div class="criteria-item">
-          <span class="criteria-name">Khóa khớp</span>
+          <span id="crit-name-1" class="criteria-name">Khóa khớp</span>
           <strong id="crit-lockout" class="criteria-val">—</strong>
         </div>
         <div class="criteria-item">
-          <span class="criteria-name">Kiểm soát</span>
+          <span id="crit-name-2" class="criteria-name">Kiểm soát</span>
           <strong id="crit-control" class="criteria-val">—</strong>
         </div>
       </div>

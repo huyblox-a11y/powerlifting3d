@@ -1,4 +1,4 @@
-import { CAMERA_MODES, state, subscribe, notify, setTargetWeight } from './state.js';
+import { CAMERA_MODES, state, subscribe, notify, setTargetWeight, setLiftType } from './state.js';
 import { createScene } from './scene.js';
 import { createLifter } from './lifter.js';
 import { createLiftController } from './lifts.js';
@@ -12,6 +12,16 @@ const liftController = createLiftController({ sceneController });
 
 function applyWeight(weight) {
   setTargetWeight(weight);
+  lifter.setWeight(state.targetWeight);
+}
+
+function selectLift(liftType) {
+  if (state.liftType === liftType && state.phase === 'SETUP') return;
+  // Reset camera to default angle for each lift (45° diagonal for Bench Press)
+  state.cameraMode = 'arena';
+  setLiftType(liftType);
+  sceneController.setLiftMode(liftType);
+  liftController.resetToSetup();
   lifter.setWeight(state.targetWeight);
 }
 
@@ -30,6 +40,7 @@ function toggleMute() {
 }
 
 const ui = createUI({
+  onSelectLift: (liftType) => selectLift(liftType),
   onWeightChange: (w) => applyWeight(w),
   onWeightDelta: (d) => applyWeight(state.targetWeight + d),
   onStart: () => liftController.startAttempt(),
@@ -42,8 +53,9 @@ const ui = createUI({
 
 subscribe((nextState) => ui.sync(nextState));
 
-// Initialize weight plates & UI
+// Initialize weight plates, lift arena & UI
 lifter.setWeight(state.targetWeight);
+sceneController.setLiftMode(state.liftType);
 sceneController.setCameraMode(state.cameraMode);
 sceneController.setStageLights(state.lights);
 ui.sync(state);
@@ -61,7 +73,13 @@ window.addEventListener('keydown', (e) => {
 
   if (e.repeat) return;
 
-  if (e.code === 'KeyC') {
+  if (e.code === 'Digit1') {
+    selectLift('SQUAT');
+  } else if (e.code === 'Digit2') {
+    selectLift('BENCH');
+  } else if (e.code === 'Digit3') {
+    selectLift('DEADLIFT');
+  } else if (e.code === 'KeyC') {
     cycleCamera();
   } else if (e.code === 'KeyM') {
     toggleMute();
@@ -91,7 +109,7 @@ function animate(now) {
   elapsed += dt;
 
   liftController.update(dt);
-  lifter.update(dt, state.pose, elapsed);
+  lifter.update(dt, state.pose, elapsed, state.liftType);
   ui.updateContinuous(state);
   sceneController.update(dt);
 }

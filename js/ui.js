@@ -1,4 +1,4 @@
-import { PHASES, calculatePlatesPerSide } from './state.js';
+import { LIFT_META, PHASES, calculatePlatesPerSide } from './state.js';
 
 const CAMERA_LABELS = {
   arena: '3/4',
@@ -8,6 +8,9 @@ const CAMERA_LABELS = {
 
 export function createUI(handlers) {
   const el = {
+    eventBadge: document.getElementById('event-badge'),
+    liftTabs: document.querySelectorAll('.lift-tab'),
+
     hudWeight: document.getElementById('hud-weight'),
     hudPb: document.getElementById('hud-pb'),
     hudGoodCount: document.getElementById('hud-good-count'),
@@ -26,6 +29,11 @@ export function createUI(handlers) {
       document.getElementById('ref-light-1'),
       document.getElementById('ref-light-2'),
     ],
+    refLabels: [
+      document.getElementById('ref-label-0'),
+      document.getElementById('ref-label-1'),
+      document.getElementById('ref-label-2'),
+    ],
 
     setupPanel: document.getElementById('setup-panel'),
     setupWeightValue: document.getElementById('setup-weight-value'),
@@ -33,9 +41,11 @@ export function createUI(handlers) {
     weightStepButtons: document.querySelectorAll('.weight-step-buttons button'),
     platesList: document.getElementById('plates-list'),
     btnStart: document.getElementById('btn-start'),
+    btnStartLabel: document.getElementById('btn-start-label'),
 
     liftHud: document.getElementById('lift-hud'),
     timingWidget: document.getElementById('timing-widget'),
+    timingTitle: document.getElementById('timing-title'),
     timingGoodZone: document.getElementById('timing-good-zone'),
     timingPerfectZone: document.getElementById('timing-perfect-zone'),
     timingCursor: document.getElementById('timing-cursor'),
@@ -52,6 +62,11 @@ export function createUI(handlers) {
     resultOverlay: document.getElementById('result-overlay'),
     resultVerdict: document.getElementById('result-verdict'),
     resultSub: document.getElementById('result-sub'),
+    critNames: [
+      document.getElementById('crit-name-0'),
+      document.getElementById('crit-name-1'),
+      document.getElementById('crit-name-2'),
+    ],
     critDepth: document.getElementById('crit-depth'),
     critLockout: document.getElementById('crit-lockout'),
     critControl: document.getElementById('crit-control'),
@@ -63,6 +78,13 @@ export function createUI(handlers) {
   };
 
   // Wire controls
+  el.liftTabs.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextLift = btn.dataset.lift;
+      if (nextLift) handlers.onSelectLift(nextLift);
+    });
+  });
+
   el.weightSlider.addEventListener('input', (e) => {
     handlers.onWeightChange(Number(e.target.value));
   });
@@ -143,6 +165,20 @@ export function createUI(handlers) {
   }
 
   function sync(state) {
+    const meta = LIFT_META[state.liftType] || LIFT_META.SQUAT;
+
+    // Lift badge & quick-select tabs
+    el.eventBadge.textContent = meta.stageTag;
+    el.liftTabs.forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.lift === state.liftType);
+    });
+
+    // Dynamic criteria labels for current lift
+    meta.criteriaLabels.forEach((lbl, idx) => {
+      if (el.refLabels[idx]) el.refLabels[idx].textContent = lbl.toUpperCase();
+      if (el.critNames[idx]) el.critNames[idx].textContent = lbl;
+    });
+
     // Top stats
     el.hudWeight.textContent = `${state.targetWeight} kg`;
     el.hudPb.textContent = state.bestWeight > 0 ? `${state.bestWeight} kg` : '—';
@@ -158,6 +194,7 @@ export function createUI(handlers) {
     if (isSetup) {
       el.setupWeightValue.textContent = String(state.targetWeight);
       el.weightSlider.value = String(state.targetWeight);
+      el.btnStartLabel.textContent = meta.startLabel;
       renderPlateChips(state.targetWeight);
     }
 
@@ -180,6 +217,7 @@ export function createUI(handlers) {
     el.stickingWidget.classList.toggle('hidden', !isSticking);
 
     if (isTiming) {
+      el.timingTitle.textContent = meta.timingTitle;
       const z = state.timingZone;
       el.timingGoodZone.style.left = `${z.goodStart * 100}%`;
       el.timingGoodZone.style.width = `${(z.goodEnd - z.goodStart) * 100}%`;
@@ -210,8 +248,8 @@ export function createUI(handlers) {
       el.resultVerdict.textContent = state.isGoodLift ? 'GOOD LIFT' : 'NO LIFT';
       el.resultVerdict.className = `result-verdict ${state.isGoodLift ? 'good' : 'bad'}`;
       el.resultSub.textContent = state.isGoodLift
-        ? `${state.targetWeight} kg • Hoàn thành hợp lệ!`
-        : `${state.targetWeight} kg • Chưa đạt tiêu chí trọng tài`;
+        ? `${meta.label} • ${state.targetWeight} kg • Hoàn thành hợp lệ!`
+        : `${meta.label} • ${state.targetWeight} kg • Chưa đạt tiêu chí trọng tài`;
 
       setCriterion(el.critDepth, state.criteria.depth);
       setCriterion(el.critLockout, state.criteria.lockout);
@@ -222,13 +260,7 @@ export function createUI(handlers) {
     const showBottomTip = state.phase === PHASES.UNRACK || state.phase === PHASES.DESCENT || state.phase === PHASES.LOCKOUT || state.phase === PHASES.RACK;
     el.bottomTip.classList.toggle('hidden', !showBottomTip);
     if (showBottomTip) {
-      const tipMap = {
-        [PHASES.UNRACK]: 'Đang nhấc tạ ra khỏi giá đỡ...',
-        [PHASES.DESCENT]: 'Đang hạ xuống độ sâu Squat...',
-        [PHASES.LOCKOUT]: 'Giữ thăng bằng và khóa khớp!',
-        [PHASES.RACK]: 'Đang đặt tạ lại vào giá đỡ...',
-      };
-      el.bottomTipText.textContent = tipMap[state.phase] || '';
+      el.bottomTipText.textContent = meta.tips[state.phase] || '';
     }
   }
 
